@@ -7,17 +7,37 @@
 #   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
-require 'faker'
+require "csv"
 
+puts "Clearing products and categories..."
 Product.destroy_all
+Category.destroy_all
 
-676.times do
+csv_file = Rails.root.join("db", "products.csv")
+csv_data = File.read(csv_file)
+
+# If needed for Windows/Excel saved CSV:
+# products = CSV.parse(csv_data, headers: true, encoding: "iso-8859-1")
+products = CSV.parse(csv_data, headers: true)
+
+puts "Importing products from CSV..."
+products.each do |row|
+  # CSV headers: "name", "price", "description", "stock quantity", "category"
+  name         = row["name"]
+  price        = row["price"]
+  description  = row["description"]
+  stock_qty    = row["stock quantity"] # note the space in the header
+  category_name= row["category"]
+
+  category = Category.find_or_create_by!(name: category_name)
+
   Product.create!(
-    title: Faker::Commerce.product_name,
-    description: Faker::Lorem.paragraph(sentence_count: 3),
-    price: Faker::Commerce.price(range: 1.0..100.0),
-    stock_quantity: Faker::Number.between(from: 0, to: 100)
+    title: name,
+    description: description,
+    price: price,
+    stock_quantity: stock_qty,
+    category: category
   )
 end
 
-puts "Seeded #{Product.count} products"
+puts "Imported #{Product.count} products across #{Category.count} categories."
